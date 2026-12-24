@@ -1,0 +1,6 @@
+node_modules/
+android/
+web/vendor/
+web/ui/icons.js
+**/generated/
+**/*.generated.*

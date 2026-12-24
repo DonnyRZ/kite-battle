@@ -1,0 +1,21 @@
+{
+  "name": "kite-battle",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "format": "prettier --write \"{web,server,shared}/**/*.{js,css,html}\"",
+    "format:check": "prettier --check \"{web,server,shared}/**/*.{js,css,html}\"",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "google-auth-library": "^11.4.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
+  }
+}

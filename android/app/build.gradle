@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Only a public Google Web client ID is packaged. Never use the client secret.
+def webClientId = providers.gradleProperty('GOOGLE_WEB_CLIENT_ID')
+    .orElse(providers.environmentVariable('GOOGLE_WEB_CLIENT_ID'))
+    .orElse(providers.fileContents(rootProject.layout.projectDirectory.file('../../tmp/web-client-id.txt')).asText)
+    .getOrElse('').trim()
+if (webClientId && !(webClientId ==~ /[a-zA-Z0-9_-]+[.]apps[.]googleusercontent[.]com/)) {
+    throw new GradleException('Expected a public Google Web client ID.')
+}
+
+android {
+    namespace = 'id.my.kitebattle.game'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'id.my.kitebattle.game'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1.0'
+        buildConfigField 'String', 'GOOGLE_WEB_CLIENT_ID', '"' + webClientId + '"'
+    }
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildTypes {
+        release {
+            minifyEnabled = false
+        }
+    }
+}
+
+// Keep web/index.html at the packaged root so existing absolute ESM imports work.
+def packagedGame = layout.buildDirectory.dir('generated/kite-assets')
+def syncGameAssets = tasks.register('syncGameAssets', Sync) {
+    from(rootProject.file('../web'))
+    from(rootProject.file('../shared')) { into 'shared' }
+    exclude '**/.*', '**/.*/**', '**/node_modules/**', '**/*.map', '**/*.key', '**/*.pem'
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    into packagedGame
+    doLast {
+        if (!packagedGame.get().file('index.html').asFile.isFile()) {
+            throw new GradleException('Missing web/index.html')
+        }
+    }
+}
+android.sourceSets.main.assets.srcDir(packagedGame.get().asFile)
+tasks.named('preBuild').configure { dependsOn syncGameAssets }
+
+dependencies {
+    implementation 'androidx.activity:activity:1.12.4'
+    implementation 'androidx.webkit:webkit:1.15.0'
+    implementation 'androidx.credentials:credentials:1.6.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
+    testImplementation 'junit:junit:4.13.2'
+}
