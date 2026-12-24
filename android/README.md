@@ -45,10 +45,10 @@ Untuk membuka tautan langsung dari browser, terbitkan `https://kite-battle.my.id
 }]
 ~~~
 
-Tanpa asosiasi domain, tautan masih dapat dibuka lewat browser. Untuk menguji penanganan intent aplikasi secara langsung di emulator, tanpa mengklaim verifikasi domain, jalankan:
+Tanpa asosiasi domain, tautan masih dapat dibuka lewat browser. Perintah pertama di bawah menguji intent langsung pada aktivitas aplikasi. Perintah kedua memeriksa status verifikasi domain secara terpisah.
 
 ~~~sh
-adb shell am start -W -a android.intent.action.VIEW -d 'https://kite-battle.my.id/?join=AB23YZ' -p id.my.kitebattle.game
+adb shell am start -W -a android.intent.action.VIEW -d 'https://kite-battle.my.id/?join=AB23YZ' -n id.my.kitebattle.game/.MainActivity
 adb shell pm get-app-links id.my.kitebattle.game
 ~~~
 

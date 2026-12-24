@@ -150,6 +150,21 @@ export function createService({
     } catch {
       throw new Failure(400, "Alamat tidak valid.");
     }
+    if (path === "/.well-known/assetlinks.json" && method === "GET") {
+      // Add the Play App Signing distribution certificate here after enrollment.
+      return json(res, 200, [
+        {
+          relation: ["delegate_permission/common.handle_all_urls"],
+          target: {
+            namespace: "android_app",
+            package_name: "id.my.kitebattle.game",
+            sha256_cert_fingerprints: [
+              "71:74:55:F4:69:29:FD:5E:AF:7F:2B:BC:4D:E1:6A:27:0E:9A:CC:D7:27:4E:A3:DB:38:A9:D1:EF:FC:2F:CB:6C",
+            ],
+          },
+        },
+      ]);
+    }
     if (path === "/healthz" && ["GET", "HEAD"].includes(method)) {
       res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
       return res.end(revision + "\n");
