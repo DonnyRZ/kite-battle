@@ -1,0 +1,18 @@
+name: Branch policy
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  branch-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          SOURCE: ${{ github.event.pull_request.head.repo.full_name }}
+          TOPIC: ${{ github.head_ref }}
+        run: |
+          [[ "$SOURCE" == "$GITHUB_REPOSITORY" && ${#TOPIC} -le 100 ]]
+          [[ "$TOPIC" =~ ^(feat|fix|refactor|perf|test|docs|chore|build|ci|security)/[a-z0-9]+(-[a-z0-9]+)*$ ]]
