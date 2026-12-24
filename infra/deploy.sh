@@ -11,6 +11,10 @@ root=/var/www/kite-battle/prod
 cd "$root"
 exec 9>deploy.lock
 flock -w 60 9
+[[ -d "$root/data" && ! -L "$root/data" ]] || {
+  echo 'Provision the persistent data directory for UID 10101 before deploying.' >&2
+  exit 1
+}
 mkdir -p gateway
 route=gateway/Caddyfile
 edge=kite-prod-gateway
@@ -40,6 +44,8 @@ fi
 docker run -d --name "$candidate" --label app=kite-battle-prod --restart unless-stopped \
   --read-only --tmpfs /tmp:rw,nodev,nosuid,noexec,size=32m --cap-drop ALL \
   --security-opt no-new-privileges --log-opt max-size=5m --log-opt max-file=3 \
+  --env DATA_DIR=/data --env "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}" \
+  -v "$root/data:/data:rw,z" \
   -p "127.0.0.1:$port:8080" "$image"
 bash "$GITHUB_WORKSPACE/infra/probe.sh" "http://127.0.0.1:$port" "$sha"
 printf '# %s %s\n{\n admin 127.0.0.1:18439\n auto_https off\n}\nhttp://:18431 {\n bind 127.0.0.1\n reverse_proxy 127.0.0.1:%s\n}\n' "$slot" "$sha" "$port" > gateway/next
@@ -64,7 +70,7 @@ if [[ -n $old ]]; then
   reload
 else
   started=$(docker run -d --name "$edge" --restart unless-stopped --network host \
-    --user "$(id -u):$(id -g)" --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --user "$(id -u):$(id -g)" --read-only --cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges \
     -e XDG_CONFIG_HOME=/tmp -e XDG_DATA_HOME=/tmp --tmpfs /tmp \
     -v "$root/gateway:/etc/caddy:ro,Z" caddy:2-alpine)
 fi

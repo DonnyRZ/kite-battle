@@ -19,6 +19,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check formatting and run game tests
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run format:check
+          npm test
       - name: Check scripts and rollback
         run: |
           for file in infra/*.sh tests/*.sh; do bash -n "$file"; done
@@ -29,10 +38,17 @@ jobs:
           echo "image=$(cat "$RUNNER_TEMP/id")" >> "$GITHUB_OUTPUT"
       - name: Smoke test with production restrictions
         run: |
-          docker run --name smoke -d --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:18432:8080 "$(cat "$RUNNER_TEMP/id")"
+          docker run --name smoke -d --read-only --tmpfs /tmp \
+            --tmpfs /data:rw,nosuid,nodev,noexec,uid=10101,gid=10101,mode=0700 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e GOOGLE_CLIENT_ID=ci-test -p 127.0.0.1:18432:8080 "$(cat "$RUNNER_TEMP/id")"
           trap 'docker logs smoke; docker rm -f smoke' EXIT
           bash infra/probe.sh http://127.0.0.1:18432 "$GITHUB_SHA"
-          [[ $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18432/.env) == 404 ]]
+          [[ $(docker exec smoke id -u) == 10101 ]]
+          [[ $(curl -fsS http://127.0.0.1:18432/api/config | jq -r .clientId) == ci-test ]]
+          for path in .env server/index.js; do
+            [[ $(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:18432/$path") == 404 ]]
+          done
       - name: Verify merged PR and export tested image
         id: export
         if: github.event_name == 'push'
@@ -104,6 +120,7 @@ jobs:
           CHECKSUM: ${{ needs.checks.outputs.checksum }}
           ID: ${{ needs.checks.outputs.image }}
           APP_URL: ${{ vars.APP_URL }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: |
           trap 'rm -f release.tar.gz' EXIT
           bash infra/verify.sh
