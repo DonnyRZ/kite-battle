@@ -18,7 +18,9 @@ const mouth = [
 ];
 export function expression(phase, index, loser) {
   if (loser === 0 || loser === 1) return index === loser ? "sad" : "happy";
-  return ["load", "waiting", "intro"].includes(phase) ? "smile" : "serious";
+  return ["load", "waiting", "intro", "count"].includes(phase)
+    ? "smile"
+    : "serious";
 }
 function build(id, mood) {
   const layer = document.createElement("canvas");
