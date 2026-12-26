@@ -1,0 +1,27 @@
+[Unit]
+Description=Kite Battle runner for production only
+After=network-online.target kite-release.socket
+Requires=kite-release.socket
+
+[Service]
+User=kite-runner
+Group=kite-runner
+WorkingDirectory=/opt/actions-runner/kite-battle
+ExecStart=/opt/actions-runner/kite-battle/runsvc.sh
+Environment=ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/lib/kite-battle/infra/job-guard.sh
+Restart=always
+RestartSec=10
+KillMode=control-group
+TimeoutStopSec=300
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/actions-runner/kite-battle
+InaccessiblePaths=/var/www /var/lib/kite-release /opt/actions-runner/utas-studio /run/docker.sock
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

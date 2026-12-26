@@ -1,0 +1,12 @@
+[Unit]
+Description=Receive verified Kite Battle artifacts
+
+[Socket]
+ListenStream=/run/kite-release.sock
+SocketMode=0660
+SocketGroup=kite-runner
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target
