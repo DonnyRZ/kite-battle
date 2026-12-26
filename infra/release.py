@@ -29,7 +29,12 @@ def require(condition, reason):
 
 def github(path):
     url = "https://api.github.com/repos/" + REPO + "/" + path
-    req = urllib.request.Request(url, headers={"User-Agent": "kite-deploy"})
+    # GitHub can cache public responses for a minute across consecutive merges.
+    # Request a fresh representation for both the initial and pre-switch checks.
+    url += ("&" if "?" in url else "?") + "checked_at=" + str(int(time.time() * 1000))
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "kite-deploy", "Cache-Control": "no-cache",
+    })
     with urllib.request.urlopen(req, timeout=15) as res:
         return json.load(res)
 

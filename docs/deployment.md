@@ -6,6 +6,8 @@ Rilis berasal dari PR satu repo ke `main` dengan merge commit. GitHub-hosted `ch
 
 Repo publik mewajibkan persetujuan workflow semua kontributor luar. Jangan menyetujui job fork yang menargetkan runner ini. Jangan memberi akun runner akses Docker, sudo, direktori aplikasi atau kredensial proyek lain. Pertahankan proteksi push, merge commit, `checks` dan `branch-policy`. Hook awal menolak event selain push, branch selain main dan job selain deploy.
 
+Runner mengunduh ZIP yang sama dalam lima rentang byte paralel dan menyusunnya berurutan. Jika unduhan per rentang tidak tersedia, gunakan satu aliran melalui GitHub CLI. Kedua jalur wajib lolos pemeriksaan digest ZIP oleh layanan VPS.
+
 Runner `kite-runner` hanya mengirim ID run dan ZIP asli melalui `/run/kite-release.sock`. Layanan systemd milik administrator secara independen memeriksa metadata GitHub publik, PR yang sudah digabung, HEAD main, keberhasilan build dan publikasi, serta digest arsip. Layanan hanya menerima satu image dari arsip terverifikasi. Script dan konfigurasi aktif berada di `/usr/local/lib/kite-battle/infra`, terpisah dari checkout runner. Perubahan layanan memerlukan instalasi terpisah oleh operator. Jangan menjalankan skrip checkout dengan hak Docker.
 
 ## Operasi
