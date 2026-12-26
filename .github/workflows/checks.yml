@@ -121,7 +121,7 @@ jobs:
           set -euo pipefail
           bash infra/verify.sh
           api="repos/$GITHUB_REPOSITORY/actions"
-          id=$(gh api "$api/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name=="tested-image" and .expired==false) | .id')
-          [[ $id =~ ^[0-9]+$ ]]
-          gh api "$api/artifacts/$id/zip" | python3 infra/submit.py
+          read -r id size < <(gh api "$api/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name=="tested-image" and .expired==false) | [.id,.size_in_bytes] | @tsv')
+          [[ $id =~ ^[0-9]+$ && $size =~ ^[0-9]+$ ]]
+          python3 infra/download.py "$id" "$size" | python3 infra/submit.py
           bash infra/probe.sh https://kite-battle.my.id "$GITHUB_SHA"
