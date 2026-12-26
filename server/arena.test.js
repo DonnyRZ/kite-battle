@@ -117,7 +117,7 @@ test("Verified Google subject links web and Android while invalid claims fail cl
   assert.equal(native.fresh, false);
   assert.equal(native.profile.id, web.profile.id);
   assert.notEqual(native.token, web.token);
-  assert.equal(native.profile.kp, 700);
+  assert.equal(native.profile.kp, 520);
   assert.equal(verifier.mock.callCount(), 5);
 });
 test("Static files, protected API, native origin, profile validation, idempotent sync and logout", async (t) => {
@@ -159,8 +159,16 @@ test("Static files, protected API, native origin, profile validation, idempotent
     });
   assert.equal((await post("login", { idToken: "unverified" })).status, 503);
   const events = [
-    { id: "1", type: "bot", durationMs: 4200, won: true, kp: 1e7 },
-    { id: "2", type: "buy", item: "senja" },
+    ...Array.from({ length: 9 }, (_, i) => ({
+      id: "win-" + i,
+      type: "bot",
+      difficulty: "expert",
+      economy: 2,
+      durationMs: 8400,
+      won: true,
+      kp: 1e7,
+    })),
+    { id: "2", type: "buy", item: "senja", economy: 2 },
     {
       id: "3",
       type: "equip",
@@ -176,16 +184,19 @@ test("Static files, protected API, native origin, profile validation, idempotent
   ];
   for (let i = 0; i < 2; i++) {
     const result = await (await post("sync", { events })).json();
-    assert.deepEqual(result.accepted, ["1", "2", "3"]);
+    assert.deepEqual(
+      result.accepted,
+      events.slice(0, 11).map((e) => e.id),
+    );
     assert.deepEqual(
       result.rejected.map((r) => r.id),
       ["4", "5", "6", "7"],
     );
-    assert.equal(result.profile.kp, 100);
+    assert.equal(result.profile.kp, 20);
     assert.equal(result.profile.rating, 1000);
     assert.equal(result.profile.name, "Awan");
     assert.equal(result.profile.skin, "senja");
-    assert.equal(result.profile.botWins, 1);
+    assert.equal(result.profile.botWins, 9);
   }
   assert.equal((await post("logout", {})).status, 200);
   assert.equal(
@@ -214,7 +225,7 @@ test("SQLite persists verified subject, session digest and one-time settlement a
   assert.equal(again.profile.id, a.profile.id);
   assert.equal(store.session(a.token).player, ids[0]);
   store.finish("match-a", "match", ids, 1, "normal");
-  assert.equal(store.profile(ids[0]).kp, 500);
+  assert.equal(store.profile(ids[0]).kp, 300);
   assert.equal(store.profile(ids[0]).wins, 1);
   assert.equal(store.profile(ids[1]).losses, 1);
   assert.equal(store.profile(ids[0]).upgrades.charge, 1);
@@ -305,7 +316,7 @@ test("Queue rejects level differences over three, times out, then allows matched
   b.send("surrender");
   const result = await a.get("result");
   assert.equal(result.winner, first.side);
-  assert.equal(result.reward.kp, 300);
+  assert.equal(result.reward.kp, 100);
   assert.equal(result.profile.rating, 1016);
   assert.equal((await b.get("result")).profile.rating, 984);
   assert.equal(store.ranking().length, 2);
@@ -343,6 +354,16 @@ test("Browser bridge plays a real scored match, receives state, syncs and restor
   const { net } = await import("../web/network.js?integration");
   t.after(() => net.close());
   assert.equal((await net.me()).profile.id, alice.profile.id);
+  await net.sync(
+    Array.from({ length: 5 }, (_, i) => ({
+      type: "bot",
+      id: "setup-" + i,
+      economy: 2,
+      difficulty: "expert",
+      won: true,
+      durationMs: 14000,
+    })),
+  );
   const bought = await net.buy("es", "buy-1");
   assert.equal(bought.profile.kp, 100);
   assert.equal(
@@ -365,6 +386,10 @@ test("Browser bridge plays a real scored match, receives state, syncs and restor
   assert.ok(net.connected);
   net.queue();
   b.send("queue");
+  await waitFor("queued");
+  await b.get("queued");
+  // The five wins needed for a trail also moved this player above level 1.
+  advance(15001);
   const paired = await waitFor("paired");
   await b.get("paired");
   net.send({ type: "ready" });
@@ -386,7 +411,7 @@ test("Browser bridge plays a real scored match, receives state, syncs and restor
   assert.equal(result.winner, paired.side);
   assert.equal(result.matchId, other.matchId);
   assert.equal(result.reason, "normal");
-  assert.equal(result.profile.kp, 400);
+  assert.equal(result.profile.kp, 200);
   assert.equal((await net.ranking()).players[0].id, alice.profile.id);
   assert.equal((await net.me()).profile.wins, 1);
   assert.equal(store.pending(alice.profile.id), undefined);

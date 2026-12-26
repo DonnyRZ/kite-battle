@@ -199,7 +199,7 @@ export const net = {
   me: () => request("me"),
   sync,
   save: (patch, id) => single({ ...patch, type: "equip" }, id),
-  buy: (item, id) => single({ type: "buy", item }, id),
+  buy: (item, id) => single({ type: "buy", item, economy: 2 }, id),
   upgrade: (stat, id) => single({ type: "upgrade", stat }, id),
   ranking: () => request("ranking", null, false),
   on(fn) {

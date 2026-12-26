@@ -6,41 +6,12 @@ import {
   snapshotCombat,
   normalizePlayer,
 } from "../../shared/combat.js";
+import { botDifficulty, createBot, createDuelStats } from "../../shared/bot.js";
 import { createArena, preloadDuel } from "./arena.js";
 export { preloadDuel };
 const noop = () => {};
 const tickDuration = TICK_MS / 1000;
-function localBot(sim) {
-  const rival = sim.players[1];
-  let next = 8;
-  return (inputs) => {
-    if (sim.tick < next) return;
-    const e = sim.energy[1],
-      distance = sim.meter;
-    let k = 0;
-    if (e >= 12) {
-      if (distance <= 50 || sim.until[1] > sim.tick) k = 1;
-      else if (e >= 24 && distance <= 102) k = 2;
-      else if (e >= 36) k = 3;
-      else if (rival.kite === "petir" && (sim.previous[1] !== 1 || e >= 24))
-        k = sim.previous[1] === 1 ? 2 : 1;
-      else if (
-        e >= 24 &&
-        ((rival.kite === "pari" && distance > 300) || distance > 510)
-      )
-        k = 2;
-    }
-    if (k) inputs.push({ side: 1, action: ACTIONS[k] });
-    inputs.push({ side: 1, action: "tap" });
-    const rate = Math.min(5.8, 2.7 + (rival.level - 1) * 0.12);
-    next =
-      sim.tick +
-      Math.max(
-        3,
-        Math.round((0.83 + Math.random() * 0.34) / (rate * tickDuration)),
-      );
-  };
-}
+const introDuration = 1.6;
 
 function buildFrame(root, fire, exit) {
   const wrap = document.createElement("div"),
@@ -109,6 +80,8 @@ export function mountDuel(
     me,
     opponent,
     mode = "bot",
+    training = false,
+    difficulty = "normal",
     match,
     send = noop,
     onFinish = noop,
@@ -122,8 +95,20 @@ export function mountDuel(
   const sim = local
     ? createCombat(players, Math.floor(Math.random() * 4294967296))
     : null;
-  const bot = local ? localBot(sim) : null;
-  const view = { side, snap: local ? snapshotCombat(sim) : null, banner: "" };
+  const bot = local ? createBot({ kite: players[1].kite, difficulty }) : null;
+  const stats = local ? createDuelStats() : null;
+  const resultDuration = local ? 1.5 : 0.86;
+  const view = {
+    side,
+    snap: local ? snapshotCombat(sim) : null,
+    banner: "",
+    phase: "load",
+    introProgress: local ? 0 : 1,
+    endProgress: 0,
+    win: null,
+    training: local && !!training,
+    difficulty: local ? botDifficulty(difficulty) : null,
+  };
   const frame = buildFrame(root, fire, () => {
     if (!stopped && !final) onExit();
   });
@@ -151,7 +136,7 @@ export function mountDuel(
     }
   };
   function setPhase(name, banner = "") {
-    phase = name;
+    view.phase = phase = name;
     view.banner = banner;
     if (name !== "play") {
       inputs.length = 0;
@@ -215,7 +200,13 @@ export function mountDuel(
   function settle(result) {
     if (final || stopped) return;
     final = { ...result, mode, win: result.winner === side };
-    endTime = 0.86;
+    if (local) {
+      final.training = view.training;
+      final.difficulty = view.difficulty;
+      final.stats = stats.summary();
+    }
+    endTime = resultDuration;
+    view.win = result.winner == null ? null : final.win;
     view.ended = true;
     if (result.winner != null) arena?.end(final.win ? 1 : 0);
     setPhase(
@@ -279,7 +270,16 @@ export function mountDuel(
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     if (!paused && !hidden) {
-      if (phase === "count" && local) {
+      if (phase === "intro") {
+        view.introProgress = Math.min(
+          1,
+          view.introProgress + dt / introDuration,
+        );
+        if (view.introProgress === 1) {
+          setPhase("count", "3");
+          safeSfx("count");
+        }
+      } else if (phase === "count" && local) {
         const previous = Math.ceil(countdown);
         countdown -= dt;
         if (countdown <= 0) begin();
@@ -296,8 +296,11 @@ export function mountDuel(
         if (local) {
           elapsed += dt;
           while (elapsed + 1e-9 >= tickDuration && sim.winner === null) {
-            bot(inputs);
-            accept(stepCombat(sim, inputs));
+            const move = bot(view.snap);
+            if (move) inputs.push(move);
+            const snap = stepCombat(sim, inputs);
+            stats.record(snap);
+            accept(snap);
             inputs.length = 0;
             elapsed -= tickDuration;
             if (sim.winner !== null)
@@ -307,12 +310,14 @@ export function mountDuel(
       }
       if (phase === "end") {
         endTime -= dt;
+        view.endProgress = Math.min(1, 1 - endTime / resultDuration);
         if (endTime <= 0) {
           finish();
           return;
         }
       }
-      if (["play", "end", "checking"].includes(phase)) arena.advance(dt);
+      if (["intro", "play", "end", "checking"].includes(phase))
+        arena.advance(dt);
       arena.draw();
     }
     raf = requestAnimationFrame(loop);
@@ -362,8 +367,7 @@ export function mountDuel(
     frame.message.remove();
     arena = createArena(frame.canvas, art, players, mode, view);
     if (local) {
-      setPhase("count", "3");
-      safeSfx("count");
+      setPhase("intro");
     } else {
       setPhase("waiting", "Menunggu lawan…");
       send({ type: "ready" });

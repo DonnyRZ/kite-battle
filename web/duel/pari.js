@@ -304,7 +304,7 @@ export function pariEffects(c, scene, index) {
       g.sparks.push({
         time: scene.t,
         k,
-        n: Math.max(0, e.wave - 1),
+        n: Math.max(0, (e.wave || 0) - 1),
         dir: 1,
         x: (index ? 941 - other.x : other.x) - (k ? 76 : 52),
         y: other.y + (k ? 12 : -28),

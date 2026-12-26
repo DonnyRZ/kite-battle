@@ -1,7 +1,14 @@
 import { account } from "../account.js";
-import { catalog, upgradeCost, maxUpgrade } from "../shared/progression.js";
+import {
+  botReward,
+  botRemaining,
+  matchReward,
+  catalog,
+  upgradeCost,
+  maxUpgrade,
+} from "../shared/progression.js";
 import { sound } from "./audio.js";
-import { btn, modal, esc, dialog, toast, kites, $ } from "./kit.js";
+import { number, btn, modal, esc, dialog, toast, kites, $ } from "./kit.js";
 
 export function menu() {
   modal(
@@ -92,14 +99,14 @@ export async function settings(action, first, second, ctx) {
     case "soon":
       return modal(
         "Coming Soon",
-        `<p>${esc(ctx.label.split("•")[0].trim())} akan hadir di pembaruan berikutnya.</p>${btn("close", "Kembali")}`,
+        `<p>${action === "topup" ? "Top up KP" : esc(ctx.label.split("•")[0].trim())} akan hadir di pembaruan berikutnya.</p>${btn("close", "Kembali")}`,
       );
     case "buy": {
       const item = catalog.find((x) => x.id === first);
       if (p.kp < item.price) return insufficient(item.price - p.kp);
       return modal(
         "Beli " + item.name + "?",
-        `<p>${item.price} KP untuk semua layangan. Sisa saldo ${p.kp - item.price} KP.</p>${btn("confirmBuy:" + first, "Beli", "gold", "shopping-bag")}${btn("close", "Batal", "ice")}`,
+        `<p>${number(item.price)} KP untuk semua layangan. Sisa saldo ${number(p.kp - item.price)} KP.</p>${btn("confirmBuy:" + first, "Beli", "gold", "shopping-bag")}${btn("close", "Batal", "ice")}`,
       );
     }
     case "confirmBuy":
@@ -132,8 +139,13 @@ export async function settings(action, first, second, ctx) {
   }
 }
 function insufficient(n) {
+  const normal = botReward("normal", true).kp;
+  const hint =
+    botRemaining(account.profile) >= n
+      ? `Butuh ${Math.ceil(n / normal)} kemenangan melawan bot Normal.`
+      : `Menangkan duel Cari Lawan untuk mendapat ${matchReward(true).kp} KP per kemenangan.`;
   modal(
     "KP belum cukup",
-    `<p>Kurang ${n} KP. Menang melawan bot untuk mendapatkan 200 KP.</p>${btn("modes", "Pilih battle", "green", "swords")}${btn("close", "Kembali", "ice")}`,
+    `<p>Kurang ${number(n)} KP. ${hint}</p>${btn("modes", "Pilih battle", "green", "swords")}${btn("close", "Kembali", "ice")}`,
   );
 }

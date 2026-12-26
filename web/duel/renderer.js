@@ -1,4 +1,6 @@
 // Canvas renderer, independent from combat rules. The art atlas is sampled in local coordinates.
+import { face } from "./faces.js";
+import { trail } from "./cosmetics.js";
 import { KitePhysics } from "./physics.js";
 export const DuelRenderer = (() => {
   const { sin, cos, PI, hypot, abs, max, min } = Math;
@@ -62,7 +64,16 @@ export const DuelRenderer = (() => {
       body(lower);
     }
     c.translate(m.hip, m.h);
-    c.rotate(s * (-0.054 * o.tug + 0.008 * sin(4 * t + i)));
+    const celebrate = r.mood === "happy",
+      downcast = r.mood === "sad";
+    const settle = 1 - Math.exp(-8 * (r.resultTime || 0));
+    // Torso pivots about the hips. Keep the feet and the string attachment fixed.
+    const lean = celebrate
+      ? -0.07 * settle - 0.045 * Math.sin(13 * r.resultTime)
+      : downcast
+        ? 0.16 * settle
+        : 0;
+    c.rotate(s * (lean - 0.054 * o.tug + 0.008 * sin(4 * t + i)));
     c.translate(-m.hip, -m.h);
     if (draw) {
       c.save();
@@ -70,10 +81,12 @@ export const DuelRenderer = (() => {
       c.rect(768 * i, 0, 768, 660);
       c.clip();
       body(arms[i], true);
+      face(c, i, r.mood || "smile");
       c.restore();
     }
     c.translate(...m.shoulder);
-    c.rotate(s * (-0.24 * o.tug + 0.024 * sin(4 * t + i)));
+    const pull = celebrate ? -0.12 * settle : downcast ? 0.065 * settle : 0;
+    c.rotate(s * (pull - 0.24 * o.tug + 0.024 * sin(4 * t + i)));
     c.translate(-m.shoulder[0], -m.shoulder[1]);
     if (draw) body(arms[i]);
     const hand = c
@@ -90,7 +103,14 @@ export const DuelRenderer = (() => {
     c.save();
     c.translate(mirror, 0);
     c.scale(-1, 1);
-    const hand = player(c, img, { index: slot, dir: -r.dir }, o, t, draw);
+    const hand = player(
+      c,
+      img,
+      { index: slot, dir: -r.dir, mood: r.mood, resultTime: r.resultTime },
+      o,
+      t,
+      draw,
+    );
     c.restore();
     return { x: mirror - hand.x, y: hand.y };
   }
@@ -296,7 +316,14 @@ export const DuelRenderer = (() => {
           c.restore();
         }
       this.behind?.(c);
-      let poses = rigs.map((r) => pose(r, u));
+      const poses = rigs.map((r) => pose(r, u));
+      // After the string snaps, let the kite fall behind the players rather
+      // than across their faces. Keep the live kite on its normal layer.
+      for (const r of rigs) {
+        if (r.cutAt === null) continue;
+        for (const ribbon of r.ribbons) silk(c, ribbon, r.type, u, t);
+        kite(c, r.texture || art, r, poses[r.index]);
+      }
       for (let r of rigs) {
         const i = r.index,
           o = poses[i],
@@ -309,9 +336,11 @@ export const DuelRenderer = (() => {
         pilot(c, art.players, r, o, t, true);
       }
       for (let r of rigs) {
+        if (r.cutAt !== null) continue;
         const o = poses[r.index];
         for (const ribbon of r.ribbons) silk(c, ribbon, r.type, u, t);
         air(c, r, o, t);
+        trail(c, r, o, t);
         kite(c, r.texture || art, r, o);
       }
       this.front?.(c);

@@ -1,3 +1,6 @@
+import { expression } from "./faces.js";
+import { skin } from "./cosmetics.js";
+export { skin } from "./cosmetics.js";
 import { DuelRenderer } from "./renderer.js";
 import { garudaEffects } from "./garuda.js";
 import { petirEffects } from "./petir.js";
@@ -9,6 +12,7 @@ const assets = [
   "arena",
   "players",
   "kites",
+  "prints",
   "control-source",
   "fx",
   "pari",
@@ -34,28 +38,6 @@ export function preloadDuel() {
       });
   return cache;
 }
-const angles = {
-  garuda: { senja: 35, embun: 205 },
-  petir: { senja: 120, embun: -65 },
-  pari: { senja: 175, embun: -26 },
-};
-export function skinFilter(profile = {}) {
-  const angle = angles[profile.kite]?.[profile.skin];
-  return typeof angle === "number" ? "hue-rotate(" + angle + "deg)" : "none";
-}
-export function skin(art, profile) {
-  const filter = skinFilter(profile);
-  if (filter === "none") return art;
-  const slot = profile.kite === "pari" ? "pari" : "kites",
-    img = art[slot];
-  const sheet = document.createElement("canvas");
-  sheet.width = img.width;
-  sheet.height = img.height;
-  const ctx = sheet.getContext("2d");
-  ctx.filter = filter;
-  ctx.drawImage(img, 0, 0);
-  return { ...art, [slot]: sheet };
-}
 const kits = { garuda: garudaEffects, petir: petirEffects, pari: pariEffects };
 export function createArena(canvas, art, players, mode, view) {
   const c = canvas.getContext("2d", { alpha: false });
@@ -79,8 +61,12 @@ export function createArena(canvas, art, players, mode, view) {
   }
   scene.behind = () => effects("behind");
   scene.front = () => effects("front");
+  let defeated = null,
+    finishedAt = 0;
   return {
     end(loser) {
+      defeated = loser;
+      finishedAt = scene.t;
       const rig = scene.rigs[loser];
       rig.cutAt = scene.t;
       rig.cutX = rig.x + rig.dir * 38;
@@ -90,12 +76,17 @@ export function createArena(canvas, art, players, mode, view) {
       scene.advance(dt);
     },
     draw() {
+      for (const r of scene.rigs) {
+        r.mood = expression(view.phase, r.index, defeated);
+        r.resultTime = defeated === null ? 0 : scene.t - finishedAt;
+      }
       scene.draw(c);
       hud.draw(view);
     },
     note: hud.note,
     press: hud.press,
     trigger(e) {
+      if ((e.side !== 0 && e.side !== 1) || defeated !== null) return;
       const index = Number(e.side !== view.side);
       if (e.kind === "hit") {
         scene.rigs[1 - index].kick = Math.min(1.5, 0.53 + e.damage / 85);
@@ -106,7 +97,7 @@ export function createArena(canvas, art, players, mode, view) {
         if (k < 0) return;
         scene.rigs[index].strike(k);
         fx[index].cast(k, e);
-        if (!index) hud.cast(k);
+        if (k) hud.cast(index, k);
       }
     },
   };

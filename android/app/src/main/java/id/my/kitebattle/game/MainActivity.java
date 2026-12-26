@@ -48,7 +48,10 @@ public final class MainActivity extends ComponentActivity {
     private static final String BOOTSTRAP = """
         if (window === window.top && location.pathname === '/index.html') {
           Object.defineProperty(window, 'KiteAndroid', {
-            value: Object.freeze({signIn: () => window.KiteSignIn.postMessage('google')})
+            value: Object.freeze({
+              signIn: () => window.KiteSignIn.postMessage('google'),
+              exit: () => window.KiteSignIn.postMessage('exit')
+            })
           });
         }
         """;
@@ -80,14 +83,10 @@ public final class MainActivity extends ComponentActivity {
         configureWebView();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
-                if (!ready || web == null) { finish(); return; }
+                // A missing or still-loading JS handler must never terminate a duel.
+                if (!ready || web == null) return;
                 web.evaluateJavascript(
-                    "window.dispatchEvent(new Event('kite:back',{cancelable:true}))",
-                    result -> {
-                        if (web == null || "false".equals(result)) return;
-                        if (web.canGoBack()) web.goBack();
-                        else finish();
-                    });
+                    "window.dispatchEvent(new Event('kite:back',{cancelable:true}))", null);
             }
         });
         String code = savedState == null ? codeFrom(getIntent()) : null;
@@ -153,8 +152,10 @@ public final class MainActivity extends ComponentActivity {
                     (view, message, origin, main, reply) -> {
                         if (main && GameLinks.ORIGIN.equals(origin.toString())
                                 && GameLinks.document(view.getUrl())
-                                && message.getType() == WebMessageCompat.TYPE_STRING
-                                && "google".equals(message.getData())) signIn();
+                                && message.getType() == WebMessageCompat.TYPE_STRING) {
+                            if ("google".equals(message.getData())) signIn();
+                            else if ("exit".equals(message.getData()) && ready) finish();
+                        }
                     });
             if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 WebViewCompat.addDocumentStartJavaScript(web, BOOTSTRAP, Collections.singleton(GameLinks.ORIGIN));

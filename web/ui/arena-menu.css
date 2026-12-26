@@ -1,0 +1,443 @@
+/* Keep the loadout, difficulty and primary action visible together at phone widths. */
+.page:has(.setup, .shop-page) header {
+  padding-block: 2.2cqw;
+}
+.page:has(.setup, .shop-page) .scroll {
+  padding: 2.6cqw 2.9cqw 4cqw;
+  flex: 1;
+}
+.page:has(.setup, .shop-page) .wallet {
+  width: 30cqw;
+}
+.setup,
+.shop-page,
+.report {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3cqw;
+  min-height: 100%;
+}
+.setup > *,
+.shop-page > *,
+.report > * {
+  flex-shrink: 0;
+}
+.segments {
+  display: flex;
+  background: #054086;
+  border: var(--edge);
+  border-radius: 8cqw;
+  margin-inline: 4cqw;
+  box-shadow:
+    0 0 0 0.48cqw white,
+    0 0.95cqw #002557;
+}
+.segments .btn {
+  font-size: 5.4cqw;
+  border: 0;
+  min-height: max(40px, 10.3cqw);
+  box-shadow:
+    inset 0 0.7cqw 0.1cqw #fff9,
+    inset 0 -1cqw 0.4cqw #0042c6;
+}
+.segments .gold {
+  color: #091839;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0.4cqw #fff3a2;
+  box-shadow:
+    inset 0 1cqw 0.1cqw #ffffbc,
+    inset 0 -1cqw 0.4cqw #ff8b00;
+}
+.segments .gold .glyph {
+  filter: none;
+}
+.showdown {
+  display: flex;
+  position: relative;
+  justify-content: space-between;
+  align-items: center;
+  background:
+    linear-gradient(#0caffd33, #59d9ff33),
+    url("/duel/art/arena.webp") center 38%/100% auto;
+  border-radius: 6cqw;
+  border: var(--edge);
+  box-shadow:
+    inset 0 0 0 0.5cqw #fff,
+    0 1cqw #023480;
+  height: clamp(28cqw, 21cqh, 43cqw);
+}
+.showdown div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 42%;
+  height: 100%;
+  z-index: 1;
+}
+.showdown .kite {
+  width: min(36cqw, 37cqh);
+  max-height: 74%;
+  max-width: 100%;
+  object-fit: contain;
+  aspect-ratio: 1.27;
+  animation: float 3s ease-in-out infinite;
+}
+.showdown span.kite {
+  width: min(36cqw, 18cqh);
+}
+.showdown div:last-of-type .kite {
+  animation-delay: -1.5s;
+}
+.showdown b,
+.board h2 {
+  display: block;
+  border: var(--edge);
+  border-radius: 6cqw;
+  background: linear-gradient(#00ebff, #0075ed 48%, #0052c4 52%, #007cff);
+  padding: 0.8cqw 5.5cqw;
+  box-shadow:
+    inset 0 0 0 0.38cqw #ddffff,
+    0 0.7cqw #002866;
+}
+.showdown b {
+  font: italic 4.4cqw Battle;
+  color: white;
+  text-shadow: 0 0.5cqw var(--ink);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.85cqw var(--ink);
+}
+.showdown svg,
+.showdown strong {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+.showdown svg {
+  width: min(31cqw, 15cqh);
+  bottom: -1.8cqw;
+}
+.showdown strong {
+  top: 5%;
+  font: italic min(13cqw, 7cqh) Battle;
+  color: #ffdf00;
+  text-shadow:
+    0 0.8cqw #e94604,
+    0 1.5cqw var(--ink);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.5cqw var(--ink);
+  filter: drop-shadow(0 0 2cqw #fff);
+}
+.board {
+  padding: clamp(6.2cqw, 3.3cqh, 9cqw) 4cqw 2.5cqw;
+  position: relative;
+  margin-top: 3cqw;
+  gap: 2.2cqw;
+  box-shadow:
+    inset 0 0 0 0.7cqw #43e9ff,
+    0 0.95cqw #00296f;
+}
+.board h2 {
+  width: max-content;
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  top: 1%;
+  font-size: 5.5cqw;
+  line-height: 1.05;
+  text-transform: none;
+}
+.board p {
+  font-size: 3.45cqw;
+  text-align: center;
+  color: #0a4378;
+}
+.tier-list,
+.equipment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.4cqw 3cqw;
+}
+.tier,
+.btn.rival {
+  flex-direction: column;
+  font-size: 4.8cqw;
+  gap: 0.55cqw;
+  border-radius: 3.6cqw;
+  min-height: max(44px, 7.7cqh);
+  box-shadow:
+    inset 0 0 0 0.54cqw white,
+    inset 0 -1cqw #0151ac,
+    0 0.67cqw #002557;
+}
+.tier {
+  padding: 0.7cqw;
+}
+.btn.rival {
+  padding: 1cqw 0 1.5cqw;
+  font-size: 4.5cqw;
+  min-width: 0;
+}
+.rival .kite {
+  width: min(21cqw, 9.8cqh);
+}
+.tier[aria-pressed="true"],
+.rival[aria-pressed="true"],
+.product.chosen {
+  color: #ffed22;
+  outline: 0.87cqw solid #ffd000;
+  box-shadow:
+    inset 0 0 0 0.59cqw white,
+    0 0 2.5cqw 0.65cqw #ffed00;
+}
+.picked {
+  position: absolute;
+  right: -2cqw;
+  top: -2cqw;
+  width: 6.5cqw;
+  height: 6.5cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 0.54cqw solid #052e15;
+  box-shadow: inset 0 0 0 0.45cqw white;
+  background: linear-gradient(#adff00, #00a200);
+  color: white;
+  font-size: 3.3cqw;
+}
+.bars {
+  height: 4.7cqw;
+  display: flex;
+  align-items: end;
+  gap: 0.45cqw;
+  transform: skew(-10deg);
+}
+.bars i {
+  background: #99bbd6;
+  border: 0.32cqw solid white;
+  width: 3cqw;
+  height: 100%;
+  border-radius: 0.68cqw;
+}
+.bars i:nth-child(1) {
+  height: 52%;
+}
+.bars i:nth-child(2) {
+  height: 67%;
+}
+.bars i:nth-child(3) {
+  height: 84%;
+}
+.bars .lit {
+  background: linear-gradient(#54f615, #0c0);
+}
+.normal .lit {
+  background: linear-gradient(#008bff, #0025de);
+}
+.hard .lit {
+  background: linear-gradient(#ffb900, #ff5100);
+}
+.expert .lit {
+  background: linear-gradient(#ff4949, #ef0019);
+}
+.payout {
+  text-align: center;
+  color: white;
+  font-size: 3.7cqw;
+  text-shadow: 0 0.35cqw #001c73;
+}
+.payout span {
+  display: block;
+  font-size: 3.12cqw;
+}
+.btn.launch {
+  font-size: 6.55cqw;
+  text-transform: uppercase;
+  color: #ffed17;
+  min-height: max(46px, 13cqw);
+  margin-inline: 3%;
+  width: 94%;
+  border-radius: 8cqw;
+}
+.report {
+  gap: 3.6cqw;
+  justify-content: center;
+}
+.report h2 {
+  font-size: 10cqw;
+}
+.report table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.report th,
+.report td {
+  padding: 1.8cqw 1.2cqw;
+  text-align: center;
+  border-bottom: 0.28cqw solid #c3e6fa;
+}
+.report th:first-child {
+  text-align: left;
+}
+.report th:nth-child(2),
+.report td:nth-child(2) {
+  color: #036cd7;
+}
+.report th:nth-child(3),
+.report td:nth-child(3) {
+  color: #b41836;
+}
+.coach {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  background: #fff6b9;
+  border-radius: 2.5cqw;
+  padding: 2cqw;
+}
+.equipment .btn {
+  font-size: 4.2cqw;
+  min-width: 0;
+  padding: 2cqw 1cqw;
+  gap: 1cqw;
+}
+.shop-page {
+  gap: 3.2cqw;
+}
+.hero-art {
+  position: relative;
+  margin: -2.65cqw -2.9cqw 1cqw;
+  background: #10104c url("/art/showcase.webp") no-repeat;
+  background-size: 100% 301%;
+  height: clamp(39cqw, 28cqh, 61cqw);
+  border-bottom: 1cqw solid #18ecff;
+  box-shadow: 0 0.6cqw #041445;
+}
+.hero-art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0.5cqw 1cqw #fff5);
+}
+.hero-art h2 {
+  position: absolute;
+  width: 100%;
+  bottom: 1cqw;
+  font-size: 7.3cqw;
+  text-transform: none;
+}
+.product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  flex-direction: row;
+  overflow: hidden;
+  padding: 1.2cqw 2cqw 1.2cqw 0;
+  min-height: 22cqw;
+  background: linear-gradient(120deg, #77e6ff, #e8fbff 56%, #c5efff);
+}
+.product .try {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  flex: 1;
+  min-width: 0;
+}
+.try b {
+  font: italic 4.8cqw/1.03 Battle;
+  color: #042051;
+  overflow-wrap: anywhere;
+}
+.try .kite {
+  width: 29cqw;
+}
+.product .btn {
+  width: 32.2cqw;
+  font-size: 4.35cqw;
+  gap: 0.9cqw;
+  letter-spacing: 0;
+}
+.product .btn .glyph {
+  width: 1em;
+}
+.shop-page .plain {
+  min-height: 10.8cqw;
+  font-size: 4.15cqw;
+}
+@container (max-aspect-ratio: 9/17) {
+  .product {
+    min-height: 25cqw;
+  }
+}
+@container (min-aspect-ratio: 10/19) {
+  .setup {
+    gap: 1.95cqw;
+  }
+  .showdown {
+    height: 29cqw;
+  }
+  .showdown span.kite,
+  .showdown canvas.kite {
+    width: 26cqw;
+  }
+  .showdown strong {
+    font-size: 10cqw;
+  }
+  .showdown svg {
+    width: 24cqw;
+  }
+  .board {
+    padding: 5.8cqw 3cqw 2cqw;
+    gap: 1.65cqw;
+  }
+  .tier-list {
+    row-gap: 1.95cqw;
+  }
+  .rival .kite {
+    width: 15cqw;
+  }
+  .setup .btn.launch {
+    min-height: max(44px, 12cqw);
+  }
+  .shop-page {
+    gap: 2.4cqw;
+  }
+  .hero-art {
+    height: 39cqw;
+  }
+}
+@container (min-aspect-ratio: 7/12) {
+  .showdown {
+    height: 23cqw;
+  }
+  .showdown span.kite,
+  .showdown canvas.kite {
+    width: 20cqw;
+  }
+  .showdown svg {
+    width: 19cqw;
+  }
+  .setup .board {
+    margin-top: 2.4cqw;
+    gap: 1cqw;
+    padding-bottom: 1.3cqw;
+  }
+  .setup {
+    gap: 1.65cqw;
+  }
+  .page:has(.setup) .scroll {
+    padding-block: 1.5cqw 2.7cqw;
+  }
+  .setup .rival .kite {
+    width: 13cqw;
+  }
+  .setup .btn.tier {
+    min-height: max(44px, 12.6cqw);
+  }
+  .setup .board h2 {
+    font-size: 4.8cqw;
+  }
+}

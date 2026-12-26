@@ -240,17 +240,24 @@ export function petirEffects(c, scene, index) {
         0.54 +
         0.46 * ease(a / 0.32) +
         0.09 * sin(min(1, max(0, (a - h) * 6)) * PI);
-    const x = V - 8,
-      y = max(431, W - 178 - 9 * sin(PI * clamp(a / 0.57)) - 19 * (1 - fall));
+    // The lightning atlas always faces left here. The canvas is mirrored
+    // once by arena.js when the local (left) kite owns this cast. Keep the
+    // crown on the caster's half even when both kites are lunging to center.
+    const x = 682 + max(-54, min(45, (T - 682) * 0.42)),
+      y =
+        526 +
+        max(-12, min(38, (U - 654) * 0.32)) -
+        11 * sin(PI * clamp(a / 0.57)) -
+        14 * (1 - fall);
     c.save();
     c.globalAlpha *= ease(a / 0.26) * fall;
     if (a < 0.56) {
       const fly = ease2(a / 0.33);
       lightning(
-        T - 126,
-        U - 12,
-        lerp(T - 126, x, fly),
-        lerp(U - 12, y + 30, fly),
+        T + 18,
+        U - 60,
+        lerp(T + 18, x, fly),
+        lerp(U - 60, y + 30, fly),
         6.4,
         24,
         0,
@@ -276,7 +283,7 @@ export function petirEffects(c, scene, index) {
       let reach = ease2((a - 0.39) / 0.16),
         v = lerp(y + 48, W, reach);
       for (let i = -1; i <= 1; i++) {
-        const dx = 114 * i;
+        const dx = 81 * i;
         lightning(
           x + dx,
           y + 40 - 21 * abs(i),

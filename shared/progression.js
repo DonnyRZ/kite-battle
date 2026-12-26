@@ -1,12 +1,45 @@
 // Shared rules only. The server validates event IDs and applies the same operations transactionally.
 export const catalog = Object.freeze(
   [
-    { id: "senja", slot: "skin", name: "Senja", price: 600 },
-    { id: "embun", slot: "skin", name: "Embun", price: 600 },
-    { id: "emas", slot: "trail", name: "Emas", price: 400 },
-    { id: "es", slot: "trail", name: "Es", price: 400 },
+    { id: "senja", slot: "skin", name: "Macan Merapi", price: 1200 },
+    { id: "embun", slot: "skin", name: "Naga Giok", price: 1200 },
+    { id: "rasi", slot: "skin", name: "Rasi Bintang", price: 1200 },
+    { id: "emas", slot: "trail", name: "Hujan Meteor", price: 800 },
+    { id: "es", slot: "trail", name: "Kristal Kutub", price: 800 },
+    { id: "kunang", slot: "trail", name: "Kunang-kunang", price: 800 },
   ].map(Object.freeze),
 );
+const oldPrices = { senja: 600, embun: 600, emas: 400, es: 400 };
+const wins = { easy: 20, normal: 35, hard: 55, expert: 80 };
+export const BOT_DAILY_KP = 1200;
+export const BOT_DAILY_XP_MATCHES = 240;
+const dayMs = 86_400_000;
+function daily(profile, now) {
+  const day = Math.floor(now / dayMs);
+  return profile?.botDaily?.day >= day
+    ? profile.botDaily
+    : { day, kp: 0, count: 0 };
+}
+export function botRemaining(profile, now = Date.now()) {
+  return Math.max(0, BOT_DAILY_KP - daily(profile, now).kp);
+}
+export function botReward(difficulty, won, profile, now = Date.now()) {
+  if (difficulty === "training") return { kp: 0, xp: 0 };
+  check(
+    typeof difficulty === "string" && Object.hasOwn(wins, difficulty),
+    "Tingkat bot tidak valid.",
+  );
+  check(typeof won === "boolean", "Hasil bot tidak valid.");
+  const xp =
+    daily(profile, now).count >= BOT_DAILY_XP_MATCHES ? 0 : won ? 60 : 10;
+  return {
+    kp: won ? Math.min(wins[difficulty], botRemaining(profile, now)) : 0,
+    xp,
+  };
+}
+export function matchReward(won) {
+  return { kp: won ? 100 : 0, xp: won ? 90 : 15 };
+}
 const stats = ["attack", "defense", "charge"];
 const prices = [300, 450, 650, 900, 1250, 1700, 2300, 3100, 4200, 5600];
 export const nextXp = (level) => 100 + 20 * level;
@@ -18,6 +51,7 @@ export function defaultProfile(id, name = "Pemain") {
     id,
     name,
     revision: 0,
+    economyVersion: 2,
     kite: "garuda",
     avatar: 0,
     skin: "asli",
@@ -45,13 +79,55 @@ export function grant(p, kp, xp) {
 function check(ok, message) {
   if (!ok) throw Error(message);
 }
-export function applyEvent(profile, event) {
+export function applyEvent(profile, event, now = Date.now()) {
   const p = { ...profile };
+  check(
+    event.economy === undefined || event.economy === 2,
+    "Versi harga tidak valid.",
+  );
+  if (event.economy === 2) {
+    p.economyVersion = 2;
+    delete p.legacyCredit;
+  }
   switch (event.type) {
-    case "bot":
-      check(typeof event.won === "boolean", "Hasil bot tidak valid.");
+    case "bot": {
+      if (
+        event.training === true ||
+        event.difficulty === "training" ||
+        event.mode === "training"
+      )
+        return p;
+      check(!event.mode || event.mode === "bot", "Mode bot tidak valid.");
+      const oldResult =
+        event.economy === undefined && event.difficulty === undefined;
+      check(
+        Number.isFinite(event.durationMs) &&
+          event.durationMs >= (oldResult ? 2000 : 5000) &&
+          event.durationMs <= dayMs,
+        "Durasi pertandingan tidak valid.",
+      );
+      const reward = botReward(
+        oldResult ? "easy" : event.difficulty,
+        event.won,
+        p,
+        now,
+      );
+      const stats = daily(p, now);
+      p.botDaily = {
+        day: stats.day,
+        kp: stats.kp + reward.kp,
+        count: stats.count + 1,
+      };
       p[event.won ? "botWins" : "botLosses"]++;
-      return event.won ? grant(p, 200, 60) : grant(p, 0, 10);
+      // A cached v1 purchase might depend on the former 200 KP win. Protect
+      // just its shortfall, never grant extra spendable KP or upgrade credit.
+      if (oldResult && !p.economyVersion && event.won)
+        p.legacyCredit = Math.min(
+          2000,
+          (p.legacyCredit || 0) + 200 - reward.kp,
+        );
+      return grant(p, reward.kp, reward.xp);
+    }
     case "equip": {
       if ("name" in event) {
         check(typeof event.name === "string", "Nama tidak valid.");
@@ -90,8 +166,15 @@ export function applyEvent(profile, event) {
       const item = catalog.find((c) => c.id === event.item);
       check(item, "Item belum tersedia.");
       check(!p.owned.includes(item.id), "Item sudah dimiliki.");
-      check(p.kp >= item.price, "KP belum cukup.");
-      p.kp -= item.price;
+      const legacy = !p.economyVersion && oldPrices[item.id] !== undefined;
+      const price = legacy ? oldPrices[item.id] : item.price;
+      const credit = legacy ? Math.max(0, price - p.kp) : 0;
+      check(
+        p.kp + (legacy ? p.legacyCredit || 0 : 0) >= price,
+        "KP belum cukup.",
+      );
+      if (credit) p.legacyCredit -= credit;
+      p.kp -= price - credit;
       p.owned = [...p.owned, item.id];
       return p;
     }

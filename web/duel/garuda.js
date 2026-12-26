@@ -348,7 +348,12 @@ export function garudaEffects(c, scene, index) {
 
   return {
     cast(k) {
-      if (k || !anim || scene.t - anim.start > 1.25)
+      if (
+        k ||
+        !anim ||
+        !anim.k ||
+        scene.t - anim.start > [0, 0.55, 0.88, 1.43][anim.k]
+      )
         anim = { k, start: scene.t };
     },
     impact(k) {
