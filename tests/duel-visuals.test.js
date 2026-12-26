@@ -3,12 +3,17 @@ import assert from "node:assert/strict";
 import { expression } from "../web/duel/faces.js";
 import { petirEffects } from "../web/duel/petir.js";
 
-test("intro, countdown and result portraits depend on the slot, not avatar identity", () => {
+test("both players smile through the countdown and focus when play starts", () => {
   for (const slot of [0, 1]) {
-    for (const phase of ["waiting", "intro"])
+    for (const phase of ["load", "waiting", "intro", "count"])
       assert.equal(expression(phase, slot, null), "smile");
-    for (const phase of ["count", "play", "paused"])
+    for (const phase of ["play", "paused", "checking"])
       assert.equal(expression(phase, slot, null), "serious");
+  }
+});
+
+test("result expressions follow the winning and losing slots", () => {
+  for (const slot of [0, 1]) {
     assert.equal(expression("end", slot, slot), "sad");
     assert.equal(expression("end", slot, 1 - slot), "happy");
   }

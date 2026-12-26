@@ -18,8 +18,8 @@ android {
         applicationId = 'id.my.kitebattle.game'
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = '0.2.1'
+        versionCode = 4
+        versionName = '0.2.2'
         buildConfigField 'String', 'GOOGLE_WEB_CLIENT_ID', '"' + webClientId + '"'
     }
     buildFeatures { buildConfig = true }
