@@ -32,6 +32,7 @@ jobs:
         run: |
           for file in infra/*.sh tests/*.sh; do bash -n "$file"; done
           bash tests/rollout.sh
+          python3 tests/release.py
       - id: build
         run: |
           docker build --build-arg REVISION="$GITHUB_SHA" --iidfile "$RUNNER_TEMP/id" .
@@ -96,34 +97,31 @@ jobs:
           docker tag "$ID" "$IMAGE:prod-sha-$GITHUB_SHA"
           docker push "$IMAGE:prod-sha-$GITHUB_SHA"
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.KITE_DEPLOY_ENABLED == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [checks, package]
     environment: prod
     concurrency:
       group: kite-battle-prod
       cancel-in-progress: false
     runs-on: [self-hosted, Linux, X64, kite-battle-deploy]
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
       pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: tested-image
-      - name: Validate and switch traffic
+      - name: Release the tested image through the isolated VPS service
         env:
           GH_TOKEN: ${{ github.token }}
-          CHECKSUM: ${{ needs.checks.outputs.checksum }}
-          ID: ${{ needs.checks.outputs.image }}
-          APP_URL: ${{ vars.APP_URL }}
-          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: |
-          trap 'rm -f release.tar.gz' EXIT
+          set -euo pipefail
           bash infra/verify.sh
-          bash infra/load.sh
-          bash infra/verify.sh
-          bash infra/deploy.sh "$GITHUB_SHA" "$ID"
+          api="repos/$GITHUB_REPOSITORY/actions"
+          id=$(gh api "$api/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name=="tested-image" and .expired==false) | .id')
+          [[ $id =~ ^[0-9]+$ ]]
+          gh api "$api/artifacts/$id/zip" | python3 infra/submit.py
+          bash infra/probe.sh https://kite-battle.my.id "$GITHUB_SHA"

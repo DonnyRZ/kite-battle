@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-[[ $(id -un) == kite-deploy ]]
+[[ $(id -un) == kite-deploy || ( $EUID == 0 && ${KITE_BROKER:-} == 1 ) ]]
 sha=${1:?}
 image=${2:?}
 [[ $sha =~ ^[a-f0-9]{40}$ && $image =~ ^sha256:[a-f0-9]{64}$ ]]
@@ -54,7 +54,7 @@ started=
 recover() {
   trap - ERR
   if [[ -n $old ]]; then
-    cp gateway/rollback gateway/restore
+    cp -p gateway/rollback gateway/restore
     mv gateway/restore "$route"
     reload
     bash "$GITHUB_WORKSPACE/infra/probe.sh" "$stable" "$previous"
@@ -64,6 +64,20 @@ recover() {
   fi
   exit 1
 }
+if [[ ${KITE_BROKER:-} == 1 ]]; then
+  # Keep the shared Caddy container able to read configuration across reloads.
+  chown kite-deploy:kite-deploy gateway/next gateway/rollback
+  [[ -n "$old" ]]
+  pid=$(docker inspect -f '{{.State.Pid}}' "kite-prod-$old")
+  [[ $pid =~ ^[1-9][0-9]*$ ]]
+  for attempt in {1..90}; do
+    active=$(nsenter -t "$pid" -n ss -Htn state established '( sport = :8080 )')
+    [[ -z "$active" ]] && break
+    sleep 2
+  done
+  [[ -z "$active" ]] || { echo "Previous slot still busy"; exit 1; }
+  RELEASE_SHA="$sha" python3 -I "$GITHUB_WORKSPACE/infra/release.py" head
+fi
 mv gateway/next "$route"
 trap recover ERR
 if [[ -n $old ]]; then
