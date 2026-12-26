@@ -2,7 +2,12 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
-import { defaultProfile, applyEvent, grant } from "../shared/progression.js";
+import {
+  defaultProfile,
+  applyEvent,
+  grant,
+  matchReward,
+} from "../shared/progression.js";
 
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const DAY = 86400000;
@@ -107,17 +112,13 @@ export function openStore(directory) {
     stmt("DELETE FROM sessions WHERE digest=?").run(sha(token));
   const already = stmt("SELECT id FROM events WHERE player=? AND id=?");
   const add = stmt("INSERT INTO events VALUES(?,?,?,?)");
-  const recent = stmt(
-    "SELECT COUNT(*) AS n FROM events WHERE player=? AND kind='bot' AND timestamp>?",
-  );
   function sync(id, events) {
     return transaction(() => {
       let p = profile(id);
       const accepted = [],
         rejected = [],
         now = Date.now();
-      let n = recent.get(id, now - DAY).n,
-        dirty = false;
+      let dirty = false;
       for (const event of events) {
         const key = event?.id;
         if (typeof key !== "string" || !/^[a-zA-Z0-9.:_-]{1,128}$/.test(key)) {
@@ -128,33 +129,12 @@ export function openStore(directory) {
           accepted.push(key);
           continue;
         }
-        if (event.type === "bot") {
-          if (
-            !Number.isFinite(event.durationMs) ||
-            event.durationMs < 2000 ||
-            event.durationMs > DAY
-          ) {
-            rejected.push({
-              id: key,
-              reason: "Durasi pertandingan tidak valid.",
-            });
-            continue;
-          }
-          if (n >= 240) {
-            rejected.push({
-              id: key,
-              reason: "Batas hasil bot harian tercapai.",
-            });
-            continue;
-          }
-        }
         try {
-          p = applyEvent(p, event);
+          p = applyEvent(p, event, now);
         } catch (e) {
           rejected.push({ id: key, reason: e.message });
           continue;
         }
-        if (event.type === "bot") n++;
         add.run(id, key, event.type, now);
         dirty = true;
         accepted.push(key);
@@ -199,8 +179,7 @@ export function openStore(directory) {
         const won = winner === side,
           reward = { kp: 0, xp: 0, rating: 0 };
         if (mode === "match" && winner !== null) {
-          reward.kp = won ? 300 : 0;
-          reward.xp = won ? 90 : 15;
+          Object.assign(reward, matchReward(won));
           reward.rating = won ? delta : -delta;
           p = grant(p, reward.kp, reward.xp);
           p.rating += reward.rating;

@@ -417,8 +417,7 @@ article {
   font-size: 13cqw;
   filter: var(--outline);
 }
-.spot,
-.sample {
+.spot {
   display: grid;
   place-items: center;
   position: relative;
@@ -428,8 +427,7 @@ article {
 .spot {
   padding: 1.5cqw 0 3cqw;
 }
-.spot:before,
-.sample:before {
+.spot:before {
   content: "";
   position: absolute;
   width: 160%;
@@ -455,23 +453,9 @@ article {
   background-size: contain;
   background-position: center;
 }
-.kite.senja {
-  filter: hue-rotate(35deg);
-}
-.kite.embun {
-  filter: hue-rotate(205deg);
-}
-.kite.petir.embun {
-  filter: hue-rotate(-65deg);
-}
-.kite.pari.embun {
-  filter: hue-rotate(-26deg);
-}
-.kite.petir.senja {
-  filter: hue-rotate(120deg);
-}
-.kite.pari.senja {
-  filter: hue-rotate(175deg);
+canvas.kite {
+  background: none;
+  height: auto;
 }
 .error {
   color: #bd1642;
@@ -512,28 +496,6 @@ article {
   box-shadow:
     inset 0 0 0 0.7cqw #ffef59,
     0 1cqw #a84f00;
-}
-.sample {
-  background: radial-gradient(#b6f8ff, #0ba4f8);
-  border-radius: 3cqw;
-  min-height: 28cqw;
-}
-.sample.emas:after,
-.sample.es:after {
-  content: "";
-  position: absolute;
-  top: 52%;
-  left: 4%;
-  width: 45%;
-  height: 10%;
-  border-bottom: 1.2cqw solid #fff;
-  box-shadow: 0 1cqw 1cqw #00ffff;
-  border-radius: 50%;
-  transform: rotate(-38deg);
-}
-.sample.emas:after {
-  border-color: #ffea00;
-  box-shadow: 0 1cqw 1cqw #ff8700;
 }
 .avatar {
   width: 29cqw;

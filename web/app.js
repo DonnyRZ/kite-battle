@@ -20,6 +20,15 @@ import {
 } from "./ui/kit.js";
 import { settings, sync, tutorial } from "./ui/settings.js";
 import * as pages from "./ui/pages.js";
+import { botReward } from "../shared/progression.js";
+import {
+  botSetup,
+  practiceReport,
+  botOpponent,
+  initialSetup,
+} from "./ui/training.js";
+import { mountPreviews, shop } from "./ui/showcase.js";
+import { bindBack } from "./ui/back.js";
 
 let route = "",
   dispose,
@@ -30,7 +39,25 @@ let route = "",
   started,
   screenVersion = 0;
 let incoming = new URLSearchParams(location.search).get("join");
-const views = { home, modes, ...pages };
+const views = { home, modes, shop, botSetup, practiceReport, ...pages };
+let setup, selectedItem;
+const parents = new Map();
+function navigate(name, arg) {
+  if (name === "ranking" || name === "collection" || name === "shop") {
+    if (route !== name && parents.get(route) !== name)
+      parents.set(
+        name,
+        route === "profile" ||
+          route === "online" ||
+          route === "collection" ||
+          route === "modes"
+          ? route
+          : "home",
+      );
+  }
+  if (name === "shop") selectedItem = arg;
+  show(name, arg);
+}
 const lobby = ["room", "waiting"];
 const direct = ["modes", "home", "shop", "profile", "collection", "online"];
 function reset(next) {
@@ -47,8 +74,17 @@ function show(name, ...args) {
   const p = account.profile;
   if (!p) return login();
   if (route === "result" && name !== "duel") net.cancel();
+  const refreshing = route === name;
   reset(name);
   screen.innerHTML = views[name](p, ...args);
+  if (refreshing)
+    screen
+      .querySelector(".page")
+      ?.getAnimations()
+      .forEach((animation) => animation.finish());
+  const arrow = screen.querySelector('header [aria-label="Kembali"]');
+  if (arrow && parents.has(name)) arrow.dataset.action = parents.get(name);
+  dispose = mountPreviews(screen);
   if (name === "home") {
     dispose = mountHome($("#sky"), p);
     screen.insertAdjacentHTML("beforeend", sound.loginButton());
@@ -59,16 +95,19 @@ function show(name, ...args) {
 function login() {
   net.close();
   reset("login");
+  parents.clear();
+  setup = selectedItem = null;
   dispose = mountLogin(enter);
 }
 function enter(fresh = false) {
+  setup = initialSetup(account.profile);
   show("home");
   if (navigator.onLine) net.connect().catch(() => {});
   if (account.conflicts) return sync();
   if (incoming) {
     const code = incoming;
     incoming = null;
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(history.state, "", location.pathname);
     joinPrompt(code);
   } else if (fresh) tutorial(true);
 }
@@ -103,7 +142,7 @@ window.addEventListener("online", () => {
 function change(event, message = "Tersimpan") {
   account.act(event);
   const y = $(".scroll")?.scrollTop;
-  show(route);
+  show(route, route === "shop" ? selectedItem : undefined);
   if (y) $(".scroll").scrollTop = y;
   toast(message);
 }
@@ -135,18 +174,7 @@ function startGame(pair) {
   const bot = !pair;
   if (!p) return;
   reset("duel");
-  const other = Object.keys(kites).filter((k) => k !== p.kite);
-  const opponent = bot
-    ? {
-        ...p,
-        id: "bot",
-        name: "Bot",
-        avatar: 1 - p.avatar,
-        kite: other[Math.floor(Math.random() * other.length)],
-        skin: "asli",
-        trail: "asli",
-      }
-    : pair.players[1 - pair.side];
+  const opponent = bot ? botOpponent(p, setup) : pair.players[1 - pair.side];
   const me = bot ? p : pair.players[pair.side];
   match = pair;
   started = performance.now();
@@ -154,6 +182,8 @@ function startGame(pair) {
     me,
     opponent,
     mode: pair?.mode || "bot",
+    training: bot && setup.training,
+    difficulty: bot ? setup.difficulty : undefined,
     match: pair,
     send: net.send,
     onExit: exitDuel,
@@ -178,12 +208,22 @@ function finish(data) {
   if (!account.profile) return;
   try {
     if (data.mode === "bot") {
-      account.act({
+      if (data.training) {
+        show("practiceReport", { ...data, opponent: setup.opponent });
+        sfx(data.win ? "go" : "skill1");
+        return;
+      }
+      const before = account.profile;
+      const after = account.act({
         type: "bot",
+        difficulty: data.difficulty,
         won: data.win,
         durationMs: Math.floor(performance.now() - started),
       });
-      data.reward = { kp: data.win ? 200 : 0, xp: data.win ? 60 : 10 };
+      data.reward = {
+        ...botReward(data.difficulty, data.win, before),
+        kp: after.kp - before.kp,
+      };
     } else {
       account.accept(data.profile);
       data = { ...data, win: data.winner === data.side };
@@ -281,18 +321,42 @@ net.on((m) => {
 async function handle(action, label = "") {
   const [id, a, b] = action.split(":");
   if (id === "close") return dialog.close();
+  if (id === "leave") {
+    dialog.close();
+    leave();
+    return;
+  }
   if (id === "privacy") return settings(id);
   if (!account.profile) return;
-  if (direct.includes(id) || action === "upgrade") return show(id);
+  if (direct.includes(id) || action === "upgrade") return navigate(id);
   switch (id) {
     case "bot":
+      return show("botSetup", setup);
+    case "tier":
+    case "practice":
+    case "rival": {
+      const field = {
+        tier: "difficulty",
+        practice: "training",
+        rival: "opponent",
+      }[id];
+      setup = { ...setup, [field]: id === "practice" ? a === "on" : a };
+      const y = $(".scroll").scrollTop;
+      show("botSetup", setup);
+      $(".scroll").scrollTop = y;
+      return;
+    }
+    case "startBot":
       return startGame(null);
+    case "preview":
+    case "viewItem":
+      return navigate("shop", a);
     case "resume":
       dialog.close();
       if (!match) duel?.pause(false);
       return;
     case "surrender":
-      if (!match) return show("modes");
+      if (!match) return show("botSetup", setup);
       if (net.surrender()) dialog.close();
       else toast("Tunggu koneksi pulih.");
       return;
@@ -343,7 +407,7 @@ async function handle(action, label = "") {
     case "ranking": {
       const epoch = screenVersion;
       const { players } = await net.ranking();
-      if (epoch === screenVersion) show("ranking", players);
+      if (epoch === screenVersion) navigate("ranking", players);
       return;
     }
     default:
@@ -382,14 +446,26 @@ dialog.addEventListener("cancel", (e) => {
   e.preventDefault();
   run(dialog.dataset.close);
 });
-window.addEventListener("kite:back", (e) => {
+function back() {
   if (dialog.open) run(dialog.dataset.close);
   else if (route === "duel") exitDuel();
-  else if (lobby.includes(route)) run("cancel");
-  else if (route === "home" || route === "login") return;
-  else run(route === "online" ? "modes" : "home");
-  e.preventDefault();
+  else {
+    const backButton = screen.querySelector('header [aria-label="Kembali"]');
+    if (!backButton) return false;
+    run(backButton.dataset.action);
+  }
+  return true;
+}
+const leave = bindBack({
+  back,
+  onRelease: () => toast("Tekan Kembali lagi untuk keluar dari tab."),
+  confirmExit: () =>
+    modal(
+      "Keluar game?",
+      `<p>Kembali ke layar sebelumnya atau tetap di Kite Battle?</p>${btn("close", "Tetap di game", "green", "play")}${btn("leave", "Keluar game", "red", "log-out")}`,
+    ),
 });
+
 if (
   "serviceWorker" in navigator &&
   location.origin === "https://kite-battle.my.id"

@@ -41,8 +41,10 @@ export const kites = {
     hint: "Skill 2 dan Ultimate mengirim gelombang susulan. Saat tertinggal, ombak datang lebih cepat.",
   },
 };
-export const thumb = (type, skin = "asli") =>
-  `<span role="img" aria-label="${kites[type].name}" class="kite ${type} ${skin}"></span>`;
+export const thumb = (type, skin = "asli", trail = "asli") =>
+  skin === "asli" && trail === "asli"
+    ? `<span role="img" aria-label="${kites[type].name}" class="kite ${type}"></span>`
+    : `<canvas class="kite" role="img" aria-label="${kites[type].name}" data-kite="${type}" data-skin="${skin}" data-trail="${trail}"></canvas>`;
 export function money(p) {
   return `<button class="wallet" data-action="topup"><i></i><b id="balance">${number(p.kp)} KP</b>${icon("plus")}</button>`;
 }
@@ -91,6 +93,6 @@ export function modes(p) {
   return page(
     "Pilih Battle",
     p,
-    `<div class="choices">${choice("bot", "Lawan Bot", 612, 506)}<b>Latihan offline • Dapatkan KP dan XP</b>${choice("online", "Online 1v1", 1132, 481)}<b>Tantang teman atau cari lawan</b><button class="loadout" data-action="collection">${thumb(p.kite, p.skin)}<div><h3>${kites[p.kite].name}</h3>${kites[p.kite].perk}</div>${icon("chevron-right")}</button>${btn("help", "Cara bermain", "plain", "circle-help")}</div>`,
+    `<div class="choices">${choice("bot", "Lawan Bot", 612, 506)}<b>Duel berhadiah atau latihan bebas</b>${choice("online", "Online 1v1", 1132, 481)}<b>Tantang teman atau cari lawan</b><button class="loadout" data-action="collection">${thumb(p.kite, p.skin)}<div><h3>${kites[p.kite].name}</h3>${kites[p.kite].perk}</div>${icon("chevron-right")}</button>${btn("help", "Cara bermain", "plain", "circle-help")}</div>`,
   );
 }

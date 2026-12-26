@@ -213,6 +213,8 @@ function act(change) {
   if (current.conflicts.length) throw Error(conflictMessage);
   const event = { ...change, id: change.id ?? crypto.randomUUID() };
   if (current.queue.some((e) => e.id === event.id)) return current.profile;
+  // Never rewrite pending purchases that were recorded by an older app.
+  if (event.type === "buy" || event.type === "bot") event.economy = 2;
   if (event.type === "upgrade")
     event.from = current.profile.upgrades[event.stat];
   const profile = applyEvent(current.profile, event);

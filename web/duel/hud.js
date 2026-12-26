@@ -1,3 +1,4 @@
+import { portrait } from "./faces.js";
 const { min, max, abs, PI, sin, cos } = Math,
   clip = (x) => min(1, max(0, x)),
   need = [0, 12, 24, 36];
@@ -93,13 +94,20 @@ export function makeHud(c, scene, players, mode) {
       c.restore();
     }
     for (let i = 0; i < 2; i++) {
-      const right = players[i].avatar === 1;
-      c.save();
+      const id = players[i].avatar === 1 ? 1 : 0;
       const x = i ? 783 : 16;
+      const mood = scene.rigs[i].mood;
+      const border = mood === "happy" ? "#ffde35" : i ? "#ffb2bd" : "#aaffff";
+      const tile = i
+        ? paint(148, 127, "#ffbcc4", "#ff4157", "#c61c3f")
+        : paint(148, 127, "#91ffee", "#00c2ff", "#035ed1");
+      box(x, 145, 141, 130, 39, "#081631", border, 5);
+      box(x + 6, 151, 129, 118, 34, tile);
+      c.save();
       c.beginPath();
-      c.roundRect(x, 145, 141, 130, 39);
+      c.roundRect(x + 6, 151, 129, 118, 34);
       c.clip();
-      c.drawImage(sheet, right ? 783 : 16, 145, 141, 130, x, 145, 141, 130);
+      portrait(c, art.players, id, mood, i, x + 6, 151, 129, 118);
       c.restore();
     }
     text("Kamu", 88, 302, 32);
@@ -156,7 +164,7 @@ export function makeHud(c, scene, players, mode) {
     c.fill(p);
     c.stroke(p);
     c.restore();
-    if (mark !== null) goldFeather(163 + (615 * mark) / 600, 256, 0.36, 1.1);
+    if (mark !== null) goldFeather(163 + (615 * mark) / 600, 282, 0.36, 0.95);
     const charge = en;
     const width = (696 * charge) / 36;
     box(125, 328, 794, 82, 41, "#031a53", "#eaffff", 5);
@@ -321,9 +329,8 @@ export function makeHud(c, scene, players, mode) {
   }
 
   const pops = [];
-  let title = "",
-    titleEnd = 0,
-    tip = "",
+  const casts = [null, null];
+  let tip = "",
     tipEnd = 0;
   function note(s) {
     tip = s;
@@ -361,7 +368,7 @@ export function makeHud(c, scene, players, mode) {
     if (snap) {
       meter = side ? 600 - snap.meter : snap.meter;
       en = snap.energy[side];
-      mark = snap.marks[side];
+      mark = view.ended ? null : snap.marks[side];
       until = t + (snap.until[side] - snap.tick) * 0.05;
     }
     const artbox = (x, y, w, h, shape) => {
@@ -393,7 +400,9 @@ export function makeHud(c, scene, players, mode) {
       6,
     );
     text(
-      { bot: "VS BOT", friend: "DUEL TEMAN", match: "ONLINE 1V1" }[mode],
+      view.training
+        ? "LATIHAN"
+        : { bot: "VS BOT", friend: "DUEL TEMAN", match: "ONLINE 1V1" }[mode],
       548,
       77,
       41,
@@ -410,25 +419,36 @@ export function makeHud(c, scene, players, mode) {
     hud(t);
     for (let i = 0; i < 2; i++) {
       const message = i === 0 && t < tipEnd ? tip : status(view, i);
-      if (!message) continue;
+      if (!message || view.ended || (casts[i]?.k === 3 && casts[i].end > t))
+        continue;
       const x = i ? 713 : 222;
       box(x - 190, 432, 380, 53, 28, "#101e59db", "#ccf5ff", 3);
       text(message, x, 469, 29, "#fff392", 4, 357);
     }
-    if (titleEnd > t && !view.ended) {
+    // Each side owns an independent caption, including simultaneous casts.
+    for (let i = 0; i < 2; i++) {
+      const move = casts[i];
+      if (!move || move.end <= t || view.ended) continue;
+      const x = i ? 699 : 242;
+      const owner = i ? (mode === "bot" ? "BOT" : "RIVAL") : "KAMU";
+      const type = players[i].kite;
+      const label = type === "pari" ? "PARI LAUT" : type.toUpperCase();
       c.save();
-      c.globalAlpha = smooth((titleEnd - t) * 4);
+      c.globalAlpha = smooth((move.end - t) * 4);
       box(
-        262,
-        1045,
-        417,
-        63,
-        31,
-        paint(1045, 63, "#263a76", "#061731"),
-        "#f9d660",
+        x - 201,
+        902,
+        402,
+        82,
+        29,
+        i
+          ? paint(902, 82, "#ad2253", "#570d38")
+          : paint(902, 82, "#204ed1", "#062461"),
+        i ? "#ffa3aa" : "#8cfffb",
         4,
       );
-      text(title, 471, 1086, 27, "#fff59a", 5, 381);
+      text(owner + "  •  " + label, x, 934, 24, "#fff", 5, 361);
+      text(names[type][move.k - 1], x, 970, 31, "#ffec65", 5, 363);
       c.restore();
     }
     while (pops.length && t - pops[0].t > 0.43) pops.shift();
@@ -459,10 +479,12 @@ export function makeHud(c, scene, players, mode) {
     controls(125, 1403, 652, 255, 128, 0);
     if (view.banner) {
       c.save();
-      c.fillStyle = "#071f4659";
-      c.fillRect(0, 135, 941, 1537);
+      if (!view.ended) {
+        c.fillStyle = paint(320, 670, "#071f4600", "#071f4655", "#071f4600");
+        c.fillRect(0, 320, 941, 670);
+      }
       const count = /^[123]$/.test(view.banner);
-      const shift = view.ended ? 306 : 0;
+      const shift = view.ended ? 130 : 0;
       if (!count) box(83, 689 + shift, 775, 142, 57, "#09276be6", "#d3f1ff", 6);
       text(
         view.banner,
@@ -482,11 +504,8 @@ export function makeHud(c, scene, players, mode) {
     press(k) {
       pressed[k] = scene.t + (k ? 0.125 : 0.1);
     },
-    cast(k) {
-      if (k) {
-        title = names[players[0].kite][k - 1];
-        titleEnd = scene.t + 1.17;
-      }
+    cast(side, k) {
+      casts[side] = { k, end: scene.t + (k === 3 ? 1.5 : 1.15) };
     },
     hit(side, event) {
       pops.push({

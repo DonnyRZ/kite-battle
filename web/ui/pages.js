@@ -11,7 +11,7 @@ const stats = {
   defense: ["Pertahanan", "shield", "−1% dampak serangan"],
   charge: ["Energi", "zap", "+2% pengisian energi"],
 };
-const slotTitle = { trail: "Jejak", skin: "Warna" };
+const slotTitle = { trail: "Jejak", skin: "Motif" };
 const future = (label) =>
   btn("soon", label + " • Coming Soon", "plain", "lock");
 export function collection(p, chosen = p.kite) {
@@ -19,14 +19,14 @@ export function collection(p, chosen = p.kite) {
   const gear = ["skin", "trail"]
     .map(
       (slot) =>
-        `<h3>${slotTitle[slot]}</h3><div class="row">${[
+        `<h3>${slotTitle[slot]}</h3><div class="equipment">${[
           { id: "asli", name: "Asli" },
           ...catalog.filter((i) => i.slot === slot),
         ]
           .map((i) => {
             const owned = i.id === "asli" || p.owned.includes(i.id);
             return btn(
-              owned ? `equip:${slot}:${i.id}` : "shop",
+              owned ? `equip:${slot}:${i.id}` : `viewItem:${i.id}`,
               i.name,
               p[slot] === i.id ? "green" : "ice",
               !owned ? "lock" : p[slot] === i.id ? "check" : "",
@@ -48,23 +48,6 @@ export function collection(p, chosen = p.kite) {
  <article><h3>${icon("sparkles")} ${info.perk}</h3><p>${info.hint}</p>
  ${btn("equip:kite:" + chosen, p.kite === chosen ? "Dipakai" : "Pakai " + info.name, p.kite === chosen ? "green" : "gold", p.kite === chosen ? "check" : "play")}</article>
  <article>${gear}</article>${future("Layangan baru")}`,
-  );
-}
-export function shop(p) {
-  return page(
-    "Shop",
-    p,
-    `<div class="shophead">${icon("shopping-bag")}<div><h2>Gaya terbang</h2>Gunakan KP dari hasil duel.</div></div>
- <div class="grid">${catalog
-   .map((i) => {
-     const has = p.owned.includes(i.id),
-       active = p[i.slot] === i.id;
-     return `<article><div class="sample ${i.id}">${thumb(p.kite, i.slot === "skin" ? i.id : p.skin)}</div><h3>${slotTitle[i.slot]} ${i.name}</h3>
- ${btn(has ? `equip:${i.slot}:${i.id}` : "buy:" + i.id, has ? (active ? "Dipakai" : "Pakai") : i.price + " KP", has ? (active ? "green" : "") : "gold", active ? "check" : has ? "" : "shopping-bag")}</article>`;
-   })
-   .join(
-     "",
-   )}</div><p class="note">Warna dan jejak berlaku untuk semua layangan. Kekuatan tetap sama.</p>${future("Top up KP")}`,
   );
 }
 export function profile(p) {
@@ -156,7 +139,7 @@ export function result(p, outcome) {
     `<div class="spot podium">${win ? icon("trophy") : ""}${thumb(p.kite, p.skin)}<h2>${label}</h2></div>
  <article class="center"><h3>${reason === "surrender" ? (win ? "Lawan menyerah" : "Kamu menyerah") : reason === "disconnect" ? "Koneksi terputus" : winner == null ? "Pertandingan dibatalkan" : win ? "Benang lawan putus!" : "Benangmu putus"}</h3>
  <p>${mode === "friend" ? "Duel teman tidak memengaruhi progres." : `+${reward.kp} KP　+${reward.xp} XP ${reward.rating ? `　${reward.rating > 0 ? "+" : ""}${reward.rating} rating` : ""}`}</p>${level(p)}</article>
- ${winner != null ? btn(mode === "bot" ? "bot" : "rematch", "Tanding ulang", "green", "repeat-2") : ""}
- ${btn("modes", "Pilih battle", "", "swords")}${btn("home", "Beranda", "plain", "house")}`,
+ ${winner != null ? btn(mode === "bot" ? "startBot" : "rematch", "Tanding ulang", "green", "repeat-2") : ""}
+ ${mode === "bot" ? btn("bot", "Atur bot", "", "sliders-horizontal") : btn("modes", "Pilih battle", "", "swords")}${btn("home", "Beranda", "plain", "house")}`,
   );
 }

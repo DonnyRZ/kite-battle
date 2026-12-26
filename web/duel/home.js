@@ -1,6 +1,7 @@
 // Main menu shares the duel sprites, hand pose and fixed-step ribbon simulation.
 import { DuelRenderer } from "./renderer.js";
 import { preloadDuel, skin } from "./arena.js";
+import { trail } from "./cosmetics.js";
 import { KitePhysics } from "./physics.js";
 
 const { player, silk, kite, glint } = DuelRenderer.layers;
@@ -82,7 +83,7 @@ export function mountHome(canvas, profile = {}) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clock = new KitePhysics.Clock(),
     size = type === "pari" ? 1.09 : 1.16;
-  const rig = new KitePhysics.Rig(0, { kite: type });
+  const rig = new KitePhysics.Rig(0, { ...profile, kite: type });
   const ribbons =
     type === "garuda"
       ? [
@@ -156,6 +157,7 @@ export function mountHome(canvas, profile = {}) {
         hero(c, art, avatar, t, tug, true);
         for (const r of ribbons) silk(c, r, type, u, t);
         c.save();
+        trail(c, rig, rig, t);
         c.translate(rig.x, rig.y);
         c.scale(size, size);
         kite(c, texture, rig, { x: 0, y: 0, a: rig.a });
