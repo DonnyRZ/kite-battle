@@ -1,3 +1,4 @@
+import { mascot } from "./bot-mascot.js";
 import { btn, esc, icon, kites, number, page, thumb } from "./kit.js";
 import {
   botRemaining,
@@ -30,16 +31,12 @@ export function botOpponent(p, setup) {
   };
 }
 const badge = `<span class="picked">${icon("check")}</span>`;
-function tierButton(id, n, selected) {
-  const bars = [0, 1, 2, 3]
-    .map((i) => `<i class="${i <= n ? "lit" : ""}"></i>`)
-    .join("");
-  return `<button data-action="tier:${id}" aria-pressed="${selected}" class="btn tier ${id}"><span class="bars" aria-hidden="true">${bars}</span>${tiers[id][0]}${selected ? badge : ""}</button>`;
+function tierButton(id, selected) {
+  return `<button data-action="tier:${id}" aria-pressed="${selected}" class="btn tier ${id}">${mascot(id)}<span>${tiers[id][0]}</span>${selected ? badge : ""}</button>`;
 }
 function challenger(id, selected) {
   return `<button class="btn rival" data-action="rival:${id}" aria-pressed="${selected}">${thumb(id)}${kites[id].name}${selected ? badge : ""}</button>`;
 }
-const robot = `<svg viewBox="290 441 329 197" aria-hidden="true"><image href="/art/practice.webp" width="910" height="1729" style="clip-path:path('M364 526 Q391 477 475 484 L484 475 C474 444 520 441 518 467 Q515 484 497 484 L497 490 Q523 498 535 520 C567 522 560 580 532 578 Q521 595 500 600 L514 605 C539 566 594 598 573 622 Q568 637 553 630 Q542 637 532 629 Q518 635 513 618 L389 618 Q388 636 370 630 Q359 637 351 630 Q334 637 331 618 L324 616 C326 587 367 579 388 605 L403 602 Q379 598 366 582 C337 579 336 535 364 526Z M319 486 L338 473 L357 506 L348 513Z M298 522 L304 501 L341 519 L339 529Z M306 537 L337 537 L336 546 L311 555Z M550 506 L573 475 L589 489 L559 514Z M564 521 L602 504 L608 526 L566 531Z M568 537 L597 540 L593 556 L568 547Z')"/></svg>`;
 export function botSetup(p, { training, difficulty, opponent }) {
   const reward = botReward(difficulty, true, p);
   const left = botRemaining(p);
@@ -58,11 +55,11 @@ export function botSetup(p, { training, difficulty, opponent }) {
  <section class="showdown">
  <div>${thumb(p.kite, p.skin)}<b>Kamu</b></div>
  <div>${thumb(opponent)}<b>Bot</b></div>
- <strong>VS</strong>${robot}
+ <strong>VS</strong>${mascot(difficulty, true)}
  </section>
  <article class="board"><h2>Pilih kesulitan</h2><div class="tier-list">
  ${Object.keys(tiers)
-   .map((id, i) => tierButton(id, i, difficulty === id))
+   .map((id) => tierButton(id, difficulty === id))
    .join("")}
  </div><p aria-live="polite">${tiers[difficulty][1]}</p></article>
  <article class="board"><h2>Layangan bot</h2><div class="row">${Object.keys(

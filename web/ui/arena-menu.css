@@ -115,7 +115,7 @@
   translate: -50% 0;
 }
 .showdown svg {
-  width: min(31cqw, 15cqh);
+  width: min(24cqw, 11.7cqh);
   bottom: -1.8cqw;
 }
 .showdown strong {
@@ -206,40 +206,46 @@
   color: white;
   font-size: 3.3cqw;
 }
-.bars {
-  height: 4.7cqw;
-  display: flex;
-  align-items: end;
-  gap: 0.45cqw;
-  transform: skew(-10deg);
+.btn.tier {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 1.4cqw;
+  padding: 0 1cqw 0 1.4cqw;
+  font-size: 5.3cqw;
 }
-.bars i {
-  background: #99bbd6;
-  border: 0.32cqw solid white;
-  width: 3cqw;
-  height: 100%;
-  border-radius: 0.68cqw;
+.tier .mascot {
+  width: min(15cqw, 8.2cqh);
+  filter: drop-shadow(0 0.45cqw 0 #0a316e);
 }
-.bars i:nth-child(1) {
-  height: 52%;
+.tier.easy .mascot {
+  transform: rotate(-9deg);
 }
-.bars i:nth-child(2) {
-  height: 67%;
+.tier.hard .mascot {
+  transform: rotate(6deg);
 }
-.bars i:nth-child(3) {
-  height: 84%;
+.tier span:not(.picked) {
+  flex: 1;
+  text-align: center;
+  margin-right: 1cqw;
 }
-.bars .lit {
-  background: linear-gradient(#54f615, #0c0);
+.showdown .mascot {
+  filter: drop-shadow(0 0 0.35cqw white);
 }
-.normal .lit {
-  background: linear-gradient(#008bff, #0025de);
-}
-.hard .lit {
-  background: linear-gradient(#ffb900, #ff5100);
-}
-.expert .lit {
-  background: linear-gradient(#ff4949, #ef0019);
+@media (prefers-reduced-motion: no-preference) {
+  .showdown .mascot {
+    animation: cheer 0.38s ease-out;
+  }
+  @keyframes cheer {
+    0% {
+      transform: translateY(9%) scale(0.84);
+    }
+    55% {
+      transform: translateY(-6%) rotate(-6deg);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
 }
 .payout {
   text-align: center;
@@ -387,7 +393,7 @@
     font-size: 10cqw;
   }
   .showdown svg {
-    width: 24cqw;
+    width: 19cqw;
   }
   .board {
     padding: 5.8cqw 3cqw 2cqw;
@@ -418,7 +424,11 @@
     width: 20cqw;
   }
   .showdown svg {
-    width: 19cqw;
+    width: 14cqw;
+  }
+  .showdown strong {
+    top: 1%;
+    font-size: 9cqw;
   }
   .setup .board {
     margin-top: 2.4cqw;
@@ -439,5 +449,13 @@
   }
   .setup .board h2 {
     font-size: 4.8cqw;
+  }
+}
+@container (max-width: 335px) and (min-aspect-ratio: 10/19) {
+  .setup {
+    gap: 1.5cqw;
+  }
+  .setup .tier-list {
+    row-gap: 1.65cqw;
   }
 }
